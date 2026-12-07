@@ -91,12 +91,17 @@ async function start(tabId) {
   await browser.tabs.sendMessage(tabId, { type: 'capture-start' });
 }
 
-async function stop(text = i18n('status_stopped')) {
+async function stop(text = i18n('status_stopped'), st = 'stopped') {
   await restored;
   speaker.stop();
-  if (state.tabId != null) browser.tabs.sendMessage(state.tabId, { type: 'capture-stop' }).catch(() => {});
+  if (state.tabId != null) {
+    browser.tabs.sendMessage(state.tabId, { type: 'capture-stop' }).catch(() => {});
+    // Without this the overlay kept its last status, so a failed load read "Loading model..." forever.
+    browser.tabs.sendMessage(state.tabId, { type: 'clear' }).catch(() => {});
+    if (st === 'error') browser.tabs.sendMessage(state.tabId, { type: 'status', state: st, text }).catch(() => {});
+  }
   await sendToEngine({ type: 'stop' });
-  await save({ running: false, status: { state: 'stopped', text } });
+  await save({ running: false, status: { state: st, text } });
   setTimeout(applyUpdate, 15000);
 }
 
@@ -121,7 +126,8 @@ async function handleBgMessage(msg) {
     case 'status': {
       const text = i18n(msg.text);
       if (msg.state === 'stopped' || msg.state === 'error') {
-        await stop(text);
+        // Stopping tears down the capture, which then reports its own error; keep the first reason.
+        if (state.running) await stop(text, msg.state);
         break;
       }
       await save({ status: { state: msg.state, text, progress: msg.progress } });

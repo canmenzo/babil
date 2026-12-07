@@ -336,10 +336,19 @@
     "message": "处理器，可能较慢"
   },
   "status_model_failed": {
-    "message": "模型加载失败：$1"
+    "message": "模型加载失败（$1）。请重新开始字幕，或选择其他模型。"
   },
-  "status_error": {
-    "message": "错误"
+  "status_model_offline": {
+    "message": "无法下载模型。请检查网络连接，然后重新开始字幕。"
+  },
+  "status_model_stalled": {
+    "message": "模型下载已停滞。请检查网络连接，然后重新开始字幕。"
+  },
+  "status_model_prepare_stalled": {
+    "message": "模型启动时间过长。请重新开始字幕，或选择更小的模型。"
+  },
+  "status_model_downloading_unsaved_pct": {
+    "message": "正在下载模型 $1%（隐私浏览无法保存模型，每次都会重新下载）"
   },
   "status_no_translator": {
     "message": "Chrome Translator API 不可用（需要 Chrome 138+）"

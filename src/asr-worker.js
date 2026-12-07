@@ -121,9 +121,19 @@ async function load(name, source) {
   arch = MODELS[name].arch;
   const Model = arch === 'moonshine' ? MoonshineForConditionalGeneration : WhisperForConditionalGeneration;
   vad = arch === 'moonshine' ? await AutoModel.from_pretrained(VAD_ID, { config: { model_type: 'custom' }, dtype: 'fp32', device: 'wasm' }) : null;
-  const fromDisk = await isCached(name);
+  // null: no OPFS (private browsing). The model still loads, the cache just cannot keep it.
+  const fromDisk = await isCached(name).catch(() => null);
+  let total = false;
+  let beat = 0;
   const progress_callback = (p) => {
-    if (p.status === 'progress_total') postMessage({ type: 'progress', progress: p.progress, fromDisk });
+    if (p.status === 'progress_total') {
+      total = true;
+      postMessage({ type: 'progress', progress: p.progress, fromDisk });
+    } else if (p.status === 'progress' && !total && performance.now() - beat > 1000) {
+      // Without file sizes there is no total, but the engine's stall check still needs to hear bytes arrive.
+      beat = performance.now();
+      postMessage({ type: 'alive' });
+    }
   };
   [model, processor, tokenizer] = await Promise.all([
     Model.from_pretrained(id, { dtype, device, progress_callback }),

@@ -219,7 +219,7 @@ async function init() {
       place();
       if (m.state === 'loading') setStatus(m.text);
       else if (m.state === 'running') setStatus(m.text, 2500);
-      else setStatus(m.text, 5000);
+      else setStatus(m.text, m.state === 'error' ? 15000 : 5000);
     } else if (m.type === 'clear') {
       for (const id of [...cues.keys()]) removeCue(id);
       onLive({ original: '' });

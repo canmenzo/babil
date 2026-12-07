@@ -56,6 +56,10 @@ const MAX_CARRY = 30; // words; very long unpunctuated speech is shown in chunks
 // and the next segment then got glued onto it, which translated as one garbled sentence. A pause
 // this long (in frames) between two segments ends the sentence instead.
 const GAP_SENTENCE = 7;
+// A loading worker reports download progress; this long without a word means it is stuck. After the
+// download, building the model (GPU shaders) reports nothing for a while, so it gets longer.
+const LOAD_STALL_MS = 120000;
+const PREPARE_STALL_MS = 300000;
 
 // Chrome's translator sees one sentence without context, so English streaming slang gets literal
 // translations ("stream" -> "akış", "corriente"). Rewrite it into words that translate right.
@@ -90,6 +94,8 @@ let running = false;
 let ready = false;
 let frameMode = false;
 let lagReported = 0;
+let loadTimer;
+let downloaded = false;
 let asrMs = 0; // the last ASR call, so partials never ask for more than the computer can give
 let translationSeq = 0;
 const translations = new Map();
@@ -147,6 +153,7 @@ function downloadModel(model) {
   if (downloads.has(model)) return;
   const w = new Worker('asr-worker.js', { type: 'module' });
   downloads.set(model, w);
+  w.onerror = (e) => w.onmessage({ data: { type: 'download-done', error: e.message || 'asr-worker.js' } });
   w.onmessage = ({ data }) => {
     if (data.type === 'download-progress') return send({ type: 'model-progress', model, progress: data.progress });
     if (data.type !== 'download-done') return;
@@ -208,8 +215,20 @@ function loadModel() {
   busy = true; // released on 'ready'
   worker = new Worker('asr-worker.js', { type: 'module' });
   worker.onmessage = ({ data }) => onWorker(data);
+  // A worker that fails to start or dies posts no 'error' of its own.
+  worker.onerror = (e) => stop(['status_model_failed', e.message || 'asr-worker.js'], 'error');
   status('loading', ['status_model_loading'], { progress: 0 });
+  downloaded = false;
+  watchLoad();
   worker.postMessage({ type: 'load', model: settings.model, source: settings.source });
+}
+
+function watchLoad() {
+  clearTimeout(loadTimer);
+  loadTimer = setTimeout(
+    () => stop([downloaded ? 'status_model_prepare_stalled' : 'status_model_stalled'], 'error'),
+    downloaded ? PREPARE_STALL_MS : LOAD_STALL_MS,
+  );
 }
 
 async function start(streamId, s) {
@@ -254,11 +273,12 @@ function startFrames(s) {
   loadModel();
 }
 
-function stop(text) {
+function stop(text, state = 'stopped') {
   if (!running) return;
   running = false;
   ready = false;
   clearTimeout(flushTimer);
+  clearTimeout(loadTimer);
   stream?.getTracks().forEach((t) => t.stop());
   playCtx?.close();
   asrCtx?.close();
@@ -272,7 +292,7 @@ function stop(text) {
   carry = { words: [], language: null };
   finals.length = 0;
   jobs.clear();
-  status('stopped', text);
+  status(state, text);
 }
 
 function rmsOf(f) {
@@ -389,6 +409,8 @@ function pump() {
 }
 
 function onWorker(m) {
+  if (m.type === 'progress' && m.progress >= 100) downloaded = true;
+  if (!ready && running) watchLoad();
   if (m.type === 'translated') {
     translations.get(m.id)?.(m.text);
     translations.delete(m.id);
@@ -399,16 +421,18 @@ function onWorker(m) {
   } else if (m.type === 'translation-error') {
     status('warning', ['status_ff_translation_error', m.message]);
   } else if (m.type === 'progress') {
-    status('loading', [m.fromDisk ? 'status_model_loading_pct' : 'status_model_downloading_pct', Math.round(m.progress)], { progress: m.progress });
+    const key = m.fromDisk ? 'status_model_loading_pct' : m.fromDisk === null ? 'status_model_downloading_unsaved_pct' : 'status_model_downloading_pct';
+    status('loading', [key, Math.round(m.progress)], { progress: m.progress });
   } else if (m.type === 'ready') {
+    clearTimeout(loadTimer);
     busy = false;
     ready = true;
     device = m.device;
     status('running', ['status_running', [`model_${m.model}`], [m.device === 'webgpu' ? 'device_gpu' : 'device_cpu']], { device: m.device });
     pump();
   } else if (m.type === 'error') {
-    status('error', ['status_model_failed', m.message]);
-    stop(['status_error']);
+    // Firefox: NetworkError, or "Error in input stream" when a download breaks off; Chrome: Failed to fetch, network error.
+    stop([/network ?error|failed to fetch|input stream/i.test(m.message) ? 'status_model_offline' : 'status_model_failed', m.message], 'error');
   } else if (m.type === 'result') {
     busy = false;
     const job = jobs.get(m.id);

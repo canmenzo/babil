@@ -97,14 +97,17 @@ async function start(tabId, streamId) {
   chrome.runtime.sendMessage({ target: 'offscreen', type: 'start', streamId, settings: { model, source, target, instant } });
 }
 
-async function stop(text = i18n('status_stopped')) {
+async function stop(text = i18n('status_stopped'), st = 'stopped') {
   await restored;
   speaker.stop();
   // Model downloads live in the offscreen page, so it stays until they finish.
   if (downloading()) await toEngine({ type: 'stop' });
   else if (await hasOffscreen()) await chrome.offscreen.closeDocument();
-  if (state.tabId != null) chrome.tabs.sendMessage(state.tabId, { type: 'clear' }).catch(() => {});
-  await save({ running: false, status: { state: 'stopped', text } });
+  if (state.tabId != null) {
+    chrome.tabs.sendMessage(state.tabId, { type: 'clear' }).catch(() => {});
+    if (st === 'error') chrome.tabs.sendMessage(state.tabId, { type: 'status', state: st, text }).catch(() => {});
+  }
+  await save({ running: false, status: { state: st, text } });
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
@@ -126,7 +129,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       case 'status': {
         const text = i18n(msg.text);
         if (msg.state === 'stopped' || msg.state === 'error') {
-          await stop(text);
+          await stop(text, msg.state);
           break;
         }
         await save({ status: { state: msg.state, text, progress: msg.progress } });

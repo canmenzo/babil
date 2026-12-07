@@ -336,10 +336,19 @@
     "message": "procesador, puede ir lento"
   },
   "status_model_failed": {
-    "message": "No se pudo cargar el modelo: $1"
+    "message": "No se pudo cargar el modelo ($1). Vuelve a iniciar los subtítulos o elige otro modelo."
   },
-  "status_error": {
-    "message": "Error"
+  "status_model_offline": {
+    "message": "No se pudo descargar el modelo. Comprueba tu conexión a internet y vuelve a iniciar los subtítulos."
+  },
+  "status_model_stalled": {
+    "message": "La descarga del modelo se detuvo. Comprueba tu conexión a internet y vuelve a iniciar los subtítulos."
+  },
+  "status_model_prepare_stalled": {
+    "message": "El modelo tardó demasiado en arrancar. Vuelve a iniciar los subtítulos o elige un modelo más pequeño."
+  },
+  "status_model_downloading_unsaved_pct": {
+    "message": "Descargando modelo $1 % (la navegación privada no puede guardarlo, así que se descarga cada vez)"
   },
   "status_no_translator": {
     "message": "La API Translator de Chrome no está disponible (requiere Chrome 138+)"

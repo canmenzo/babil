@@ -336,10 +336,19 @@
     "message": "processor, may be slow"
   },
   "status_model_failed": {
-    "message": "Couldn't load model: $1"
+    "message": "Couldn't load model ($1). Start captions again, or pick another model."
   },
-  "status_error": {
-    "message": "Error"
+  "status_model_offline": {
+    "message": "Couldn't download the model. Check your internet connection and start captions again."
+  },
+  "status_model_stalled": {
+    "message": "The model download stalled. Check your internet connection and start captions again."
+  },
+  "status_model_prepare_stalled": {
+    "message": "The model took too long to start. Start captions again, or pick a smaller model."
+  },
+  "status_model_downloading_unsaved_pct": {
+    "message": "Downloading model $1% (private browsing can't save it, so it downloads every time)"
   },
   "status_no_translator": {
     "message": "Chrome Translator API not available (requires Chrome 138+)"

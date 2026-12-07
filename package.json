@@ -5,7 +5,8 @@
     "build": "node build.mjs",
     "build:store": "node build.mjs --store",
     "build:firefox": "node build.mjs --firefox",
-    "watch": "node build.mjs --watch"
+    "watch": "node build.mjs --watch",
+    "test": "node --test test/engine.test.mjs"
   },
   "type": "module",
   "dependencies": {

@@ -336,10 +336,19 @@
     "message": "işlemci, yavaş olabilir"
   },
   "status_model_failed": {
-    "message": "Model yüklenemedi: $1"
+    "message": "Model yüklenemedi ($1). Altyazıyı yeniden başlatın ya da başka bir model seçin."
   },
-  "status_error": {
-    "message": "Hata"
+  "status_model_offline": {
+    "message": "Model indirilemedi. İnternet bağlantınızı kontrol edip altyazıyı yeniden başlatın."
+  },
+  "status_model_stalled": {
+    "message": "Model indirmesi durdu. İnternet bağlantınızı kontrol edip altyazıyı yeniden başlatın."
+  },
+  "status_model_prepare_stalled": {
+    "message": "Modelin açılması çok uzun sürdü. Altyazıyı yeniden başlatın ya da daha küçük bir model seçin."
+  },
+  "status_model_downloading_unsaved_pct": {
+    "message": "Model indiriliyor %$1 (gizli gezintide kaydedilemiyor, her seferinde yeniden indirilir)"
   },
   "status_no_translator": {
     "message": "Chrome Translator API yok (Chrome 138+ gerekli)"
